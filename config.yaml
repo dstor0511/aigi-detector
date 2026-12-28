@@ -1,0 +1,31 @@
+# All settings of the first full version live here, so a run can be repeated exactly.
+seed: 0
+aigibench_dir: external/AIGIBench      # cloned at commit 70d5b75, see README
+data_dir: data                         # prepared images
+out_dir: results                       # logs, tables, figures, checkpoints
+
+data:
+  progan_classes: [car, cat, chair, horse]
+  progan_per_class: 2500               # real and fake each, per object class -> 10,000 + 10,000
+  sd_per_class: 10000                  # real and fake each, from SD-v1.4 -> 10,000 + 10,000
+  val_sd_per_class: 800                # the four ProGAN validation sets hold 200 + 200 each
+  test_sets: [ProGAN, WFIR, GLIDE]     # seen generator, unseen GAN, unseen diffusion model
+  test_per_class: 1000
+  short_side: 256
+
+debias:                                # after Grommelt et al. (2025)
+  jpeg_quality: 96
+  min_side: 450
+  max_side: 550
+matched_test_quality: 75               # both classes of a test set re-encoded at this quality
+
+train:
+  epochs: 5
+  batch_size: 64
+  lr: 0.0001
+runs:                                  # data factor x augmentation factor, ImageNet start
+  original:      {data: original, aug: false}
+  original-aug:  {data: original, aug: true}
+  debiased:      {data: debiased, aug: false}
+  debiased-aug:  {data: debiased, aug: true}
+bootstrap_samples: 2000
