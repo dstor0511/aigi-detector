@@ -53,7 +53,7 @@ def fake_download():
         rng = np.random.default_rng(zlib.crc32(f"{split}/{name}".encode()))
         png, jpg = {"format": "PNG"}, {"format": "JPEG", "quality": 90}
         if name == "sdv1.4":            # GenImage pattern: JPEG reals of mixed size, 512 px PNG fakes
-            sizes = [(500, 500), (500, 375), (480, 520), (900, 700)] * 5
+            sizes = [(500, 500), (500, 375), (480, 520), (900, 700)] * 8
             reals = [(picture(rng, s), jpg) for s in sizes]
             fakes = [(picture(rng, (512, 512), True), png) for _ in sizes]
         else:

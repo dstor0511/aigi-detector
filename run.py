@@ -10,6 +10,7 @@ def main():
     parser.add_argument("step", choices=["prepare", "train", "test", "gradcam", "all"])
     parser.add_argument("--config", default="config.yaml")
     parser.add_argument("--scratch", action="store_true", help="random start instead of ImageNet weights")
+    parser.add_argument("--store", help="folder (e.g. on Google Drive) that keeps finished data between sessions")
     args = parser.parse_args()
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
@@ -17,7 +18,7 @@ def main():
 
     from aigi import data, evaluate, train            # imported late so that --help is quick
     if args.step in ("prepare", "all"):
-        table = data.audit(data.prepare_all(cfg))
+        table = data.audit(data.prepare_all(cfg, store=args.store))
         table.to_csv(os.path.join(cfg["out_dir"], "data_audit.csv"), index=False)
         print(table.to_string(index=False))
     if args.step in ("train", "all"):

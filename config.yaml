@@ -8,7 +8,7 @@ data:
   progan_classes: [car, cat, chair, horse]
   progan_per_class: 2500               # real and fake each, per object class -> 10,000 + 10,000
   sd_per_class: 10000                  # real and fake each, from SD-v1.4 -> 10,000 + 10,000
-  val_sd_per_class: 800                # the four ProGAN validation sets hold 200 + 200 each
+  val_sd_per_class: 800                # held out from the SD-v1.4 training archive
   test_sets: [ProGAN, WFIR, GLIDE]     # seen generator, unseen GAN, unseen diffusion model
   test_per_class: 1000
   short_side: 256
