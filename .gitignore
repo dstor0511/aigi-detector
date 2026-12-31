@@ -1,0 +1,10 @@
+# Downloaded or generated files
+external/
+data/
+results
+results_*
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.pth
+*.zip
