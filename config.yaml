@@ -11,12 +11,10 @@ data:
   val_sd_per_class: 800                # held out from the SD-v1.4 training archive
   test_sets: [ProGAN, WFIR, GLIDE]     # seen generator, unseen GAN, unseen diffusion model
   test_per_class: 1000
-  short_side: 256
+  crop_size: 256                       # cut from the image centre, no resizing
 
-debias:                                # after Grommelt et al. (2025)
+debias:                                # JPEG quality of Grommelt et al. (2025); crops replace their size rule
   jpeg_quality: 96
-  min_side: 450
-  max_side: 550
 matched_test_quality: 75               # both classes of a test set re-encoded at this quality
 
 train:

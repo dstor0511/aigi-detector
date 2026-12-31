@@ -17,16 +17,21 @@ def test_versions_and_classes_have_equal_counts(manifest):
     assert counts.groupby("source").nunique().eq(1).all()
 
 
-def test_debiased_diffusion_images_respect_the_size_range(manifest):
-    m = manifest[(manifest.source == "sdv1.4") & (manifest.version == "debiased")]
-    assert m[["width", "height"]].min().min() >= 450
-    assert m[["width", "height"]].max().max() <= 550
+def test_both_versions_use_the_same_images(manifest):
+    m = manifest[manifest.split != "test"]
+    members = {v: list(m[m.version == v][["split", "source", "label", "member"]].itertuples(index=False, name=None))
+               for v in ("original", "debiased")}
+    assert members["original"] == members["debiased"]
+
+
+def test_images_too_small_to_crop_are_skipped(manifest):
+    assert manifest[["width", "height"]].min().min() >= 256
 
 
 def test_prepared_training_files_do_not_reveal_the_class(cfg, manifest):
     for path in manifest[manifest.split == "train"].path:
         with Image.open(os.path.join(cfg["data_dir"], path)) as img:
-            assert img.format == "PNG" and min(img.size) == 256
+            assert img.format == "PNG" and img.size == (256, 256)
 
 
 def test_audit_finds_the_planted_format_shortcut(manifest):
@@ -74,3 +79,20 @@ def test_overlapping_training_images_are_removed(tmp_path):
     m = pd.DataFrame({"sha1": ["x", "y", "x"], "split": ["train", "train", "test"], "path": ["a", "b", "c"]})
     assert list(remove_overlap(m, str(tmp_path)).path) == ["b", "c"]
     assert not (tmp_path / "a").exists()
+
+
+def test_data_from_other_settings_is_not_reused(cfg, fake_download, tmp_path):
+    store = str(tmp_path / "store")
+    prepare_all(cfg, fake_download, store)
+    cfg["debias"]["jpeg_quality"] = 80
+    calls = []
+
+    def recorded(split, name, folder):
+        calls.append(name)
+        return fake_download(split, name, folder)
+
+    manifest = prepare_all(cfg, recorded, store)
+    assert len(calls) == 6                        # everything is prepared again
+    on_disk = sum(len(files) for part in ("train", "val", "test")
+                  for _, _, files in os.walk(os.path.join(cfg["data_dir"], part)))
+    assert on_disk == len(manifest)               # and no old image is left behind

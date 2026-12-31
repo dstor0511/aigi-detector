@@ -12,12 +12,12 @@ pip install -r requirements.txt
 python -m pytest
 python run.py all        # or: prepare, train, test, gradcam
 ```
-On Google Colab, run `notebooks/03_exploratory_data_analysis.ipynb` first (data preparation and analysis, CPU), then `notebooks/topic6_colab.ipynb` (training and testing, GPU). Preparing the data downloads about 60 GB and needs about 60 GB of free disk. All settings are in `config.yaml`.
+On Google Colab, run `notebooks/04_exploratory_data_analysis_crops.ipynb` first (data preparation and analysis, CPU), then `notebooks/topic6_colab.ipynb` (training and testing, GPU). Preparing the data downloads about 60 GB and needs about 60 GB of free disk. All settings are in `config.yaml`.
 
 ## Code
 | File | Purpose |
 |---|---|
-| `aigi/images.py` | JPEG debiasing, resizing, quality estimate, degradations |
+| `aigi/images.py` | Crops, JPEG debiasing, quality estimate, degradations |
 | `aigi/data.py` | Download, sampling, provenance manifest, audit, overlap check |
 | `aigi/models.py` | AIGIBench's ResNet-50 and augmentation |
 | `aigi/train.py` | Training, model selection, scoring |
@@ -25,8 +25,10 @@ On Google Colab, run `notebooks/03_exploratory_data_analysis.ipynb` first (data 
 | `aigi/evaluate.py` | Tests, robustness, figures, Grad-CAM |
 | `tests/` | Unit tests, one-batch overfit check, end-to-end run on synthetic images |
 
-## Debiasing
-Following Grommelt et al. (2025): every training image goes through JPEG at quality 96, and SD-v1.4 images are kept only if both sides are 450-550 px. Images are then resized to 256 px on the short side. SD-v1.4 validation images are held out from the training archive. Both versions are stored as PNG and have equal numbers of images per class.
+## Data preparation
+Every training image is a 256 x 256 crop from the image centre, never resized. It is stored in two versions: `original`, and `debiased`, which is saved once as JPEG at quality 96 (the quality used by Grommelt et al., 2025). Both versions hold the same images and are stored as PNG. SD-v1.4 validation images are held out from the training archive.
+
+The first version of this project used the size rule of Grommelt et al. (both sides 450-550 px) and resized every image. The first data analysis (notebook 03) showed that only 3.6% of the sampled real SD-v1.4 images met that rule, so crops replaced it. Notebook 03 is a record of that analysis and does not run with the current code.
 
 ## Data licence
 AIGIBench data and code are CC BY-NC-SA 4.0 and are not included here. Non-commercial use only.

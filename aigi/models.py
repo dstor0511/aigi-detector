@@ -59,8 +59,8 @@ def train_transform(cfg, aug):
 
 
 def test_transform(cfg):
-    """Same scale as in training (short side 256), then the centre 224 pixels."""
-    return T.Compose([T.Resize(cfg["data"]["short_side"]), T.CenterCrop(224), T.ToTensor(),
+    """The centre 224 pixels, never resized, as in training."""
+    return T.Compose([T.CenterCrop(224), T.ToTensor(),
                       T.Normalize(MEAN, STD)])
 
 

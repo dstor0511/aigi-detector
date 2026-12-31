@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from aigi.images import (DEGRADATIONS, encode_jpeg, jpeg_quality, prepare_training_image, recompress,
-                         resize_short_side, size_in_range)
+from aigi.images import (DEGRADATIONS, centre_crop, difference_hash, encode_jpeg, jpeg_quality,
+                         prepare_training_image, recompress)
 from conftest import picture
 
 
@@ -23,25 +23,25 @@ def test_png_has_no_jpeg_quality(img):
     assert jpeg_quality(img) is None
 
 
-def test_resize_keeps_the_shape():
-    assert resize_short_side(Image.new("RGB", (512, 1024)), 256).size == (256, 512)
-    assert resize_short_side(Image.new("RGB", (1024, 512)), 256).size == (512, 256)
+def test_crop_copies_pixels_without_resizing(img):
+    pixels = np.asarray(img)
+    crop = np.asarray(centre_crop(img, 256))
+    assert crop.shape == (256, 256, 3)
+    top, left = (460 - 256) // 2 // 8 * 8, (500 - 256) // 2 // 8 * 8
+    assert np.array_equal(crop, pixels[top:top + 256, left:left + 256])
+    assert top % 8 == left % 8 == 0
 
 
-def test_size_range_checks_both_sides():
-    assert size_in_range((450, 550), 450, 550)
-    assert not size_in_range((500, 375), 450, 550)
+def test_images_smaller_than_the_crop_are_refused():
+    with pytest.raises(ValueError):
+        centre_crop(Image.new("RGB", (500, 200)), 256)
 
 
-def test_debiasing_compresses_first_and_resizes_second(img):
-    expected = resize_short_side(recompress(img, 96), 256)
-    result = prepare_training_image(img, "debiased", 256, 96)
-    assert np.array_equal(np.asarray(result), np.asarray(expected))
-
-
-def test_original_version_is_only_resized(img):
-    result = prepare_training_image(img, "original", 256, 96)
-    assert np.array_equal(np.asarray(result), np.asarray(resize_short_side(img, 256)))
+def test_versions_differ_only_in_compression(img):
+    original = prepare_training_image(img, "original", 256, 96)
+    debiased = prepare_training_image(img, "debiased", 256, 96)
+    assert np.array_equal(np.asarray(debiased), np.asarray(recompress(original, 96)))
+    assert not np.array_equal(np.asarray(debiased), np.asarray(original))
 
 
 def test_unknown_version_is_refused(img):
@@ -55,3 +55,9 @@ def test_degradations_change_pixels_but_repeat_exactly(img, name):
     assert a.size == img.size
     assert np.array_equal(np.asarray(a), np.asarray(b))
     assert not np.array_equal(np.asarray(a), np.asarray(img))
+
+
+def test_hash_matches_copies_and_not_other_pictures(img):
+    other = picture(np.random.default_rng(1), (500, 460))
+    assert difference_hash(img) == difference_hash(recompress(img, 75).resize((250, 230)))
+    assert difference_hash(img) != difference_hash(other)
